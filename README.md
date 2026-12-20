@@ -1,5 +1,9 @@
 # Signal · Service overview
 
+**[Open the live dashboard](https://sanketmhatre94.github.io/signal-ops-dashboard/)**
+
+The GitHub Pages demo uses the same interface and calculations with a [static JSON snapshot](https://sanketmhatre94.github.io/signal-ops-dashboard/api/usage.json) of the API response. Run the project locally to exercise the Java API.
+
 A morning dashboard for eight services, covering October 1–30, 2026. Start with **Investigate search**. Its error rate went from 0.84% to 2.70% in consecutive weeks, while daily p95 rose from 598 ms on October 23 to 1,389 ms on October 30. Check recent deployments and dependency latency for that service first. The snapshot alone cannot establish a cause.
 
 ## Run
