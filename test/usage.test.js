@@ -2,11 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { clean } from '../public/clean.js'
+import { isIncomplete } from '../public/chart.js'
 import { summarize, series, findIncrease } from '../public/metrics.js'
 
 const input = JSON.parse(readFileSync(new URL('../data/service-usage.json', import.meta.url)))
 const {rows, dates, services, notes} = clean(input)
 const groups = services.map(service => ({service, rows: rows.filter(r => r.service === service)}))
+
+test('only marks incomplete dates for the selected metric and services', () => {
+  const all = series(rows, dates)
+  const marked = (key) => all.filter(d => isIncomplete(d, key, services.length)).map(d => d.date)
+  assert.deepEqual(marked('rate'), ['2026-10-19'])
+  assert.deepEqual(marked('requests'), ['2026-10-19'])
+  assert.deepEqual(marked('cost'), ['2026-10-09', '2026-10-19'])
+  const search = series(groups.find(g => g.service === 'search').rows, dates)
+  assert.equal(isIncomplete(search[8], 'cost', 1), true)
+  assert.equal(isIncomplete(search[18], 'requests', 1), false)
+})
 
 test('deduplicates and resolves the spelling conflict independently of file order', () => {
   for (const result of [rows, clean([...input].reverse()).rows]) {

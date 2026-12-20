@@ -15,7 +15,8 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000/). Stop with Ctrl+C. The optional `P
 ## Read the page
 
 - Filter by service and inclusive date range. Presets end on the last date in the file.
-- Use the chart tabs for requests, error rate and cost. Hover or use arrow keys for daily values and partial coverage.
+- Use the chart tabs for requests, error rate and cost. Hover, tap or use arrow keys for daily values. Select the incomplete-day count for affected dates and services. A hollow marker indicates partial coverage and a vertical dashed line indicates unavailable data.
+- Open a service to see its daily p95 trend and underlying measurements. **Reset filters** restores all services and the full date range.
 - Search by name or region in the table. Select a column to sort or a row for its daily breakdown. **Export CSV** downloads cleaned daily rows for the services currently in the table. Empty cells represent unavailable fields.
 - **Data notes** lists the source issues across the full dataset. The footer shows coverage for the selected filters.
 

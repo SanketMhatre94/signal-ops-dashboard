@@ -1,6 +1,7 @@
 const formats = {
   requests: value => value >= 1e6 ? +(value / 1e6).toFixed(2) + 'M' : value >= 1000 ? +(value / 1000).toFixed(1) + 'K' : String(value),
   rate: value => value.toFixed(2) + '%',
+  latency: value => num(value) + ' ms',
   cost: value => '$' + value.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})
 }
 export const format = (key, value) => value == null ? '—' : formats[key](value)
@@ -42,10 +43,14 @@ function tickStep(value) {
   return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * base >= value) * base
 }
 
+export function isIncomplete(day, key, serviceCount) {
+  return day[key] == null || (key === 'cost' ? day.costs : day.count) < serviceCount
+}
+
 export function drawChart(plot, days, key, average, serviceCount) {
   const values = days.map(day => day[key])
   const width = plot.clientWidth, height = plot.clientHeight
-  const left = 53, right = width - 19, top = 12, bottom = height - 29
+  const left = key === 'latency' ? 63 : 53, right = width - 19, top = 12, bottom = height - 29
   const step = tickStep(Math.max(...values) / 4)
   const x = i => left + (right - left) * (days.length === 1 ? 0.5 : i / (days.length - 1))
   const y = v => bottom - (bottom - top) * v / (4 * step)
@@ -64,23 +69,34 @@ export function drawChart(plot, days, key, average, serviceCount) {
     svg += `<text x="${x(i)}" y="${height-4}" text-anchor="middle">${short(days[i].date)}</text>`
   }
   if (average != null) svg += `<path d="M${left} ${y(average)} H${right}" stroke="#96a29f" stroke-dasharray="5 5" stroke-width="1.4"/>`
-  plot.innerHTML = `<svg width="100%" height="100%" aria-hidden="true">${svg}${lines(points, bottom, 'mainFill', true)}</svg>
-    <div class="guide" hidden></div><div role="status" class="tip" hidden></div>`
+  const markers = days.map((day,i) => {
+    if (!isIncomplete(day,key,serviceCount)) return ''
+    if (!points[i]) return `<path d="M${x(i)} ${top} V${bottom}" stroke="#c5790c" stroke-dasharray="3 4"/>`
+    return `<circle cx="${x(i)}" cy="${points[i][1]}" r="4.5" fill="white" stroke="#c5790c" stroke-width="2"/>`
+  }).join('')
+  plot.innerHTML = `<svg width="100%" height="100%" aria-hidden="true">${svg}${lines(points, bottom, plot.id+'Fill', true)}${markers}</svg>
+    <div class="guide" hidden></div><div class="point" hidden></div><div role="status" class="tip" hidden></div>`
   const tip = plot.querySelector('.tip'), guide = plot.querySelector('.guide')
+  const point = plot.querySelector('.point')
   let current = days.length - 1
   function show(index) {
     current = Math.max(0, Math.min(days.length-1, index))
     const day = days[current]
     const count = key === 'cost' ? day.costs : day.count
-    tip.innerHTML = `<strong>${short(day.date)}</strong> · ${key === 'requests' ? num(day.requests) : format(key, day[key])}
-      ${count < serviceCount ? `<br>Coverage: ${count} of ${serviceCount} services` : ''}`
+    const value = key === 'requests' ? num(day.requests) : format(key, day[key])
+    tip.innerHTML = `<strong>${short(day.date)}</strong> · ${day[key] == null ? 'Unavailable' : value}
+      ${count && count < serviceCount ? `<br>${count} of ${serviceCount} services reported` : ''}`
     tip.hidden = guide.hidden = false
+    point.hidden = day[key] == null
+    point.style.left = x(current) + 'px'
+    point.style.top = y(day[key]) + 'px'
     guide.style.left = x(current) + 'px'
     tip.style.left = Math.max(0, Math.min(width-tip.offsetWidth, x(current) - tip.offsetWidth/2)) + 'px'
     tip.style.top = (day[key] != null && y(day[key]) < height/2 ? bottom-tip.offsetHeight-4 : top) + 'px'
   }
-  plot.onpointermove = e => show(Math.round((e.clientX - plot.getBoundingClientRect().left - left) / (right-left) * (days.length-1)))
-  plot.onpointerleave = plot.onblur = () => { tip.hidden = guide.hidden = true }
+  plot.onpointermove = plot.onpointerdown = e => show(Math.round((e.clientX - plot.getBoundingClientRect().left - left) / (right-left) * (days.length-1)))
+  plot.onblur = () => { tip.hidden = guide.hidden = point.hidden = true }
+  plot.onpointerleave = e => { if (e.pointerType !== 'touch') plot.onblur() }
   plot.onfocus = () => show(current)
   plot.onkeydown = e => {
     if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {

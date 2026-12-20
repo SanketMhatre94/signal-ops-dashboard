@@ -24,7 +24,10 @@
   <div id="loading" role="status">Loading service usage…</div>
   <div id="dashboard" hidden>
     <section class="heading">
-      <h1>Service overview</h1>
+      <div class="heading-title">
+        <h1>Service overview</h1>
+        <button id="reset" hidden><i data-icon="x"></i>Reset filters</button>
+      </div>
       <div class="filters">
         <label class="control"><i data-icon="layers"></i>
           <select id="service" aria-label="Filter by service"><option value="">All services</option></select>
@@ -50,7 +53,7 @@
     <section class="panel" id="services">
       <div class="row">
         <h2>Service breakdown <span id="count"></span></h2>
-        <label class="control"><i data-icon="search"></i><input type="search" placeholder="Search services…" aria-label="Search services and regions" id="query"></label>
+        <label class="control"><i data-icon="search"></i><input type="search" placeholder="Search service or region…" aria-label="Search services and regions" id="query"></label>
       </div>
       <div class="table-wrap"><table>
         <thead><tr id="columns"></tr></thead>

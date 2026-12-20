@@ -1,6 +1,6 @@
 import { clean } from './clean.js'
 import { summarize, series, findIncrease } from './metrics.js'
-import { drawChart, spark, format, num, short } from './chart.js'
+import { drawChart, spark, format, num, short, isIncomplete } from './chart.js'
 
 const $ = selector => document.querySelector(selector)
 const icons = {
@@ -40,6 +40,7 @@ function rangeText(window) {
 
 function render() {
   const service = $('#service').value
+  $('#reset').hidden = !service && dates.length === data.dates.length
   $('#range span').textContent = rangeText(dates) + ', ' + dates.at(-1).slice(0,4)
   const rows = data.rows.filter(r => dates.includes(r.date) && (!service || r.service === service))
   days = series(rows, dates)
@@ -78,9 +79,23 @@ function renderChart() {
   document.querySelectorAll('[data-key]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.key === key))
   const plot = $('#plot')
   if (avg == null) {
-    plot.onpointermove = plot.onpointerleave = plot.onfocus = plot.onblur = plot.onkeydown = null
+    plot.onpointerdown = plot.onpointermove = plot.onpointerleave = plot.onfocus = plot.onblur = plot.onkeydown = null
     plot.innerHTML = '<p class="no-chart">No ' + names[key].toLowerCase() + ' data for this selection.</p>'
     return
+  }
+  const partial = days.filter(day => isIncomplete(day, key, groups.length))
+  if (partial.length) {
+    const note = document.createElement('button')
+    note.className = 'partial'
+    note.textContent = partial.length === 1 ? '1 incomplete day' : partial.length + ' incomplete days'
+    note.onclick = () => {
+      const items = partial.map(day => {
+        const missing = groups.filter(g => g.daily.find(d => d.date === day.date)[key] == null)
+        return `<li><b>${short(day.date)}</b> · ${missing.map(g => esc(g.service)).join(', ')}<br>${names[key]} unavailable</li>`
+      })
+      details('Incomplete days', `<p>The daily chart and totals include only reported values. A hollow marker indicates partial coverage. A dashed vertical line marks a date with no usable value.</p><ul>${items.join('')}</ul>`)
+    }
+    $('#legend').append(note)
   }
   drawChart(plot, days, key, avg, groups.length)
 }
@@ -145,6 +160,8 @@ function details(title, html) {
   $('#details').scrollTop = 0
 }
 function showService(g) {
+  const latency = dates.map(date => ({date, latency:g.rows.find(row => row.date === date)?.p95_ms ?? null}))
+  const hasTrend = latency.filter(day => day.latency != null).length > 1
   const records = dates.slice().reverse().map(date => {
     const r = g.rows.find(row => row.date === date)
     return `<tr><td>${short(date)}</td><td>${num(r?.requests)}</td><td>${num(r?.errors)}</td>
@@ -152,8 +169,18 @@ function showService(g) {
       <td>${r?.p95_ms == null ? '—' : num(r.p95_ms)+' ms'}</td><td>${format('cost',r?.cost_usd)}</td></tr>`
   })
   details(g.service, `<div class="sub">${esc(g.region)} · ${rangeText(dates)}<button class="primary" id="focusService">Filter dashboard</button></div>
+    ${hasTrend ? `<section class="latency">
+      <div class="row-title"><h3>Daily p95 latency</h3><span>${short(dates.at(-1))} · <b>${format('latency', g.latency)}</b></span></div>
+      <div id="latency" tabindex="0" role="group" aria-label="Daily p95 latency. Use left and right arrows to inspect each date."></div>
+    </section>` : ''}
     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Requests</th><th>Errors</th><th>Error rate</th><th>p95</th><th>Cost</th></tr></thead>
     <tbody>${records.join('')}</tbody></table></div>`)
+  if (hasTrend) {
+    const plot = $('#latency')
+    const observer = new ResizeObserver(() => drawChart(plot, latency, 'latency', null, 1))
+    observer.observe(plot)
+    $('#details').addEventListener('close', () => observer.disconnect(), {once:true})
+  }
   $('#focusService').onclick = () => {
     $('#service').value = g.service
     $('#details').close()
@@ -188,6 +215,12 @@ function changeFilter() {
 function setup() {
   for (const s of data.services) $('#service').add(new Option(s,s))
   $('#service').onchange = changeFilter
+  $('#reset').onclick = () => {
+    dates = data.dates
+    $('#service').value = ''
+    changeFilter()
+    $('#service').focus()
+  }
   $('#query').oninput = renderTable
   $('#empty button').onclick = changeFilter
   $('#columns').onclick = e => {
