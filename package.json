@@ -1,0 +1,11 @@
+{
+  "name": "signal-ops-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "java Signal.java",
+    "test": "node --test"
+  }
+}
