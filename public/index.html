@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signal · Service overview</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#overview"><img src="mark.svg" width="34" alt="">Signal</a>
+    <nav>
+      <a href="#overview" class="active"><i data-icon="grid"></i>Overview</a>
+      <a href="#services"><i data-icon="layers"></i>Services</a>
+    </nav>
+    <button id="notes"><i data-icon="database"></i>Data notes<span class="dot"></span></button>
+    <button class="primary" id="export"><i data-icon="download"></i>Export CSV</button>
+  </div>
+</header>
+<main class="wrap" id="overview">
+  <div id="loading" role="status">Loading service usage…</div>
+  <div id="dashboard" hidden>
+    <section class="heading">
+      <h1>Service overview</h1>
+      <div class="filters">
+        <label class="control"><i data-icon="layers"></i>
+          <select id="service" aria-label="Filter by service"><option value="">All services</option></select>
+          <i data-icon="down"></i>
+        </label>
+        <button class="control" id="range"><i data-icon="calendar"></i><span></span><i data-icon="down"></i></button>
+      </div>
+    </section>
+    <section id="cards" aria-label="Usage summary" aria-live="polite"></section>
+    <section class="middle">
+      <article class="panel trend">
+        <div class="row">
+          <h2>Daily trends</h2>
+          <div class="tabs" role="group" aria-label="Chart metric">
+            <button data-key="requests">Requests</button><button data-key="rate" aria-pressed="true">Error rate</button><button data-key="cost">Cost</button>
+          </div>
+        </div>
+        <div id="legend"></div>
+        <div id="plot" tabindex="0" role="group" aria-label="Daily chart. Use left and right arrows to inspect each date."></div>
+      </article>
+      <article class="panel" id="insight"></article>
+    </section>
+    <section class="panel" id="services">
+      <div class="row">
+        <h2>Service breakdown <span id="count"></span></h2>
+        <label class="control"><i data-icon="search"></i><input type="search" placeholder="Search services…" aria-label="Search services and regions" id="query"></label>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr id="columns"></tr></thead>
+        <tbody id="results"></tbody>
+      </table></div>
+      <div id="empty" hidden>No services match your search. <button>Clear search</button></div>
+    </section>
+    <footer><span id="coverage"></span><button id="footnotes">View data notes <i data-icon="right"></i></button></footer>
+  </div>
+</main>
+<dialog id="dates" aria-labelledby="dateTitle">
+  <div class="row"><h2 id="dateTitle">Date range</h2><button class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+  <form>
+    <div class="presets"><button type="button" data-days="7">Last 7 days</button><button type="button" data-days="14">Last 14 days</button><button type="button" data-days="30">All dates</button></div>
+    <div class="fields"><label>From<input required type="date" id="from"></label><label>Through<input required type="date" id="to"></label></div>
+    <p id="validation" role="alert"></p>
+    <button class="primary">Apply range</button>
+  </form>
+</dialog>
+<dialog id="details" aria-labelledby="title">
+  <div class="row"><h2 id="title"></h2><button class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+  <div id="body"></div>
+</dialog>
+</body>
+</html>
